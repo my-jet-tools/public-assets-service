@@ -38,7 +38,7 @@ impl GitRepo {
     /// the tip of the branch.
     ///
     /// The remote is named by its url on every fetch instead of through an `origin` remote, so a
-    /// changed `RepoUrl` (or a rotated token) takes effect on the next tick without anybody having
+    /// changed `repo_url` (or a rotated token) takes effect on the next tick without anybody having
     /// to wipe the folder first.
     pub async fn sync(&self) -> Result<String, GitError> {
         self.init_folder_if_needed().await?;
@@ -54,7 +54,7 @@ impl GitRepo {
             "--no-tags",
             "--force",
             self.settings.repo_url.as_str(),
-            self.settings.branch.as_str(),
+            self.settings.get_branch(),
         ])
         .await?;
 
@@ -187,7 +187,7 @@ fn describe_command(args: &[&str]) -> String {
 
 /// Masks the `user:password@` part of any url in the text.
 ///
-/// The token normally travels in a header rather than in the url, but `RepoUrl` is a free-form
+/// The token normally travels in a header rather than in the url, but `repo_url` is a free-form
 /// string a human writes, and a `https://{token}@github.com/...` in it must not end up in a log
 /// line - neither through the command we are about to run nor through what git says back about it.
 fn redact_credentials(src: &str) -> String {

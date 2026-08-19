@@ -21,7 +21,7 @@ async fn main() {
     println!(
         "Serving [{}] branch [{}] from [{}], pulling every {} sec",
         settings.repo_url,
-        settings.branch,
+        settings.get_branch(),
         settings.get_local_folder(),
         settings.get_pull_interval().as_secs()
     );
@@ -38,7 +38,7 @@ async fn main() {
             format!("Initial repository sync failed: {}", err),
             LogEventCtx::new()
                 .add("repoUrl", app.settings.repo_url.as_str())
-                .add("branch", app.settings.branch.as_str()),
+                .add("branch", app.settings.get_branch()),
         );
     }
 

@@ -11,7 +11,7 @@ use crate::app::AppContext;
     method: "POST",
     route: "/api/pull/force",
     summary: "Pulls the repository right now",
-    description: "Pulls the repository without waiting for the next tick of the timer. Meant to be called by a GitHub webhook of the served repository, and by a human with curl. When 'WebhookSecret' is configured the call has to carry either the GitHub 'X-Hub-Signature-256' signature or an 'X-Api-Key' header equal to the secret.",
+    description: "Pulls the repository without waiting for the next tick of the timer. Meant to be called by a GitHub webhook of the served repository, and by a human with curl. When 'webhook_secret' is configured the call has to carry either the GitHub 'X-Hub-Signature-256' signature or an 'X-Api-Key' header equal to the secret.",
     controller: "Pull",
     result:[
         {status_code: 200, description: "State of the repository after the pull"},
@@ -54,7 +54,7 @@ async fn handle_request(
                 err.as_str(),
                 LogEventCtx::new()
                     .add("repoUrl", action.app.settings.repo_url.as_str())
-                    .add("branch", action.app.settings.branch.as_str()),
+                    .add("branch", action.app.settings.get_branch()),
             );
 
             return HttpOutput::as_fatal_error(err).into_err(false, true);

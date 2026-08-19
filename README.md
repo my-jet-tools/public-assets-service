@@ -57,37 +57,46 @@ at:
 
 `updated: false` means the remote was already at the commit being served, so nothing was re-read.
 
-`WebhookSecret` in the settings closes the endpoint, and there are two ways through it:
+`webhook_secret` in the settings closes the endpoint, and there are two ways through it:
 
 - **A GitHub webhook.** Add one to the served repository - payload `application/json`, event
-  `push`, `Secret` equal to `WebhookSecret` - pointing at `https://<host>/api/pull/force`. GitHub
+  `push`, `Secret` equal to `webhook_secret` - pointing at `https://<host>/api/pull/force`. GitHub
   signs the body, and the signature is what authenticates the call.
-- **A human.** `curl -X POST -H "X-Api-Key: <WebhookSecret>" https://<host>/api/pull/force`.
+- **A human.** `curl -X POST -H "X-Api-Key: <webhook_secret>" https://<host>/api/pull/force`.
 
-Without `WebhookSecret` the endpoint is open to anyone who can reach the service, which is only
+Without `webhook_secret` the endpoint is open to anyone who can reach the service, which is only
 acceptable when it is not published.
 
 ## Settings
 
-`~/.public-assets-service` (`/root/.public-assets-service` in the container). See
+`~/.public-assets-service` (`/root/.public-assets-service` in the container), snake_case keys. See
 [settings-template.yaml](settings-template.yaml) for the annotated version.
 
+Two of them are required:
+
 ```yaml
-RepoUrl: https://github.com/MyJetTools/public-assets.git
-Branch: main
-LocalFolder: ~/public-assets-repo
-PullIntervalSec: 60
-HttpPort: 8000
+repo_url: https://github.com/MyJetTools/public-assets.git
+local_folder: ~/public-assets-repo
 ```
 
-`LocalFolder` belongs to the service alone - every sync wipes whatever is in it and is not in the
+`local_folder` belongs to the service alone - every sync wipes whatever is in it and is not in the
 repository.
 
-A private repository needs credentials, matching the scheme of `RepoUrl`:
+Everything else has a default, shown here as it would be written down:
 
-- `git@github.com:owner/repo.git` → `SshPrivateKeyFile`, the private half of a deploy key of the
-  repository. Mount it into the container and point the setting at it.
-- `https://github.com/owner/repo.git` → `GitHubToken`, a token with read access. It is handed to
+```yaml
+branch: main
+pull_interval_sec: 60
+http_port: 8000
+git_timeout_sec: 60
+cache_control: no-cache
+```
+
+A private repository needs credentials, matching the scheme of `repo_url`:
+
+- `git@github.com:owner/repo.git` → `ssh_private_key_file`, the private half of a deploy key of
+  the repository. Mount it into the container and point the setting at it.
+- `https://github.com/owner/repo.git` → `github_token`, a token with read access. It is handed to
   `git` as a header on every call, so it is never written into `.git/config` and never becomes
   part of a url on the disk.
 

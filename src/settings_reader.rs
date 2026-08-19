@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 pub const SETTINGS_FILE_NAME: &'static str = "~/.public-assets-service";
 
+const DEFAULT_BRANCH: &'static str = "main";
 const DEFAULT_PULL_INTERVAL_SEC: u64 = 60;
 const DEFAULT_HTTP_PORT: u16 = 8000;
 const DEFAULT_GIT_TIMEOUT_SEC: u64 = 60;
@@ -19,47 +20,38 @@ const DEFAULT_CACHE_CONTROL: &'static str = "no-cache";
 pub struct SettingsModel {
     /// Repository to serve. Either an `https://` url or a `git@host:owner/repo.git` one - the
     /// scheme decides which of the credentials below is used.
-    #[serde(rename = "RepoUrl")]
     pub repo_url: String,
 
-    #[serde(rename = "Branch")]
-    pub branch: String,
+    /// Omitted means `main` - the branch a repository created on GitHub has.
+    branch: Option<String>,
 
     /// Where the repository is checked out. Nothing but the checkout may live there - the sync
     /// wipes everything which is not in the repository.
-    #[serde(rename = "LocalFolder")]
     local_folder: String,
 
-    #[serde(rename = "PullIntervalSec")]
     pull_interval_sec: Option<u64>,
 
-    #[serde(rename = "HttpPort")]
     http_port: Option<u16>,
 
     /// A hung `git` process must not stall the pull timer forever.
-    #[serde(rename = "GitTimeoutSec")]
     git_timeout_sec: Option<u64>,
 
     /// Private key for an `ssh` remote. The matching public key is the deploy key of the
     /// repository.
-    #[serde(rename = "SshPrivateKeyFile")]
     ssh_private_key_file: Option<String>,
 
     /// Personal access token / installation token for an `https` remote on a private repository.
-    #[serde(rename = "GitHubToken")]
-    git_hub_token: Option<String>,
+    github_token: Option<String>,
 
     /// Protects the force-pull endpoint. When it is not set the endpoint is open, which is only
     /// acceptable when the service is not reachable from outside.
-    #[serde(rename = "WebhookSecret")]
     pub webhook_secret: Option<String>,
 
-    #[serde(rename = "CacheControl")]
     cache_control: Option<String>,
 }
 
 impl SettingsModel {
-    /// `LocalFolder` with `~` and the environment variables resolved, without the trailing slash -
+    /// `local_folder` with `~` and the environment variables resolved, without the trailing slash -
     /// every path is built as `{folder}/{something}`.
     pub fn get_local_folder(&self) -> String {
         let result = rust_extensions::file_utils::format_path(self.local_folder.as_str()).to_string();
@@ -67,6 +59,13 @@ impl SettingsModel {
         match result.strip_suffix('/') {
             Some(result) => result.to_string(),
             None => result,
+        }
+    }
+
+    pub fn get_branch(&self) -> &str {
+        match self.branch.as_ref() {
+            Some(branch) => branch.as_str(),
+            None => DEFAULT_BRANCH,
         }
     }
 
@@ -113,7 +112,7 @@ impl SettingsModel {
     /// GitHub accepts `x-access-token:{token}` as basic credentials for every kind of token it
     /// issues, so one shape covers PAT-s and installation tokens alike.
     pub fn get_http_auth_header_value(&self) -> Option<String> {
-        let token = self.git_hub_token.as_ref()?;
+        let token = self.github_token.as_ref()?;
 
         if token.trim().is_empty() {
             return None;
@@ -164,23 +163,27 @@ impl SettingsModel {
         let mut errors = Vec::new();
 
         if self.repo_url.trim().is_empty() {
-            errors.push("'RepoUrl' is empty");
+            errors.push("'repo_url' is empty");
         }
 
-        if self.branch.trim().is_empty() {
-            errors.push("'Branch' is empty");
+        // An omitted `Branch` is the default. One written down as an empty string is a mistake,
+        // and silently turning it into the default would hide it.
+        if let Some(branch) = self.branch.as_ref() {
+            if branch.trim().is_empty() {
+                errors.push("'branch' is present but empty");
+            }
         }
 
         if self.local_folder.trim().is_empty() {
-            errors.push("'LocalFolder' is empty");
+            errors.push("'local_folder' is empty");
         }
 
         if self.pull_interval_sec == Some(0) {
-            errors.push("'PullIntervalSec' can not be 0");
+            errors.push("'pull_interval_sec' can not be 0");
         }
 
         if self.git_timeout_sec == Some(0) {
-            errors.push("'GitTimeoutSec' can not be 0");
+            errors.push("'git_timeout_sec' can not be 0");
         }
 
         if errors.is_empty() {

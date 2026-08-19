@@ -28,7 +28,7 @@ impl MyTimerTick for PullTimer {
                 err,
                 LogEventCtx::new()
                     .add("repoUrl", self.app.settings.repo_url.as_str())
-                    .add("branch", self.app.settings.branch.as_str()),
+                    .add("branch", self.app.settings.get_branch()),
             );
         }
 
