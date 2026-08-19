@@ -27,9 +27,29 @@ The repository is named in the settings, so the service is not tied to any parti
 
 ## Serving
 
-The repository is mapped onto the root of the service one to one. Paths are matched
-case-insensitively, and a path which ends with `/` is answered with the `index.html` of that
-folder.
+The repository is mapped onto the service one to one - by default from the root, so `flags/ABW.svg`
+of the repository is `GET /flags/ABW.svg`. Paths are matched case-insensitively, and a path which
+ends with `/` is answered with the `index.html` of that folder.
+
+`path` in the settings mounts the repository under a prefix instead, which is what makes the whole
+service routable by one path in a reverse proxy:
+
+```yaml
+path: public-assets
+```
+
+```
+GET /public-assets/flags/ABW.svg   ->   flags/ABW.svg of the repository
+GET /flags/ABW.svg                 ->   404, that url is not this service's
+```
+
+The prefix is matched case-insensitively and on whole segments, so `/public-assets-old/...` is not
+swallowed by a `/public-assets` mount. `/public-assets` and `/public-assets/` both mean the root of
+the served tree. Nested prefixes (`cdn/public-assets`) work the same way.
+
+`/api/...` and `/swagger` stay at the root whether a prefix is configured or not - they are the
+service, not the content. If the proxy only routes the prefix onwards, the force-pull endpoint
+needs a rule of its own.
 
 Every response carries an `ETag` (sha256 of the content) and the `Cache-Control` from the
 settings. The default `no-cache` means "keep the copy, but check with me" - the client sends
@@ -42,6 +62,7 @@ the others.
 | `GET /<path in the repo>` | `200` with the file, `ETag`, `Cache-Control` |
 | the same with a matching `If-None-Match` | `304`, no body |
 | `GET` of a path which is not in the repository | `404` |
+| `GET` outside the configured `path` prefix | `404` |
 | `GET` before the first successful sync | `503` + `Retry-After` |
 | `POST /api/pull/force` | pulls right now, see below |
 | `GET /swagger/index.html` | the api description |
@@ -86,6 +107,7 @@ Everything else has a default, shown here as it would be written down:
 
 ```yaml
 branch: main
+path: /                 # the root; see Serving above
 pull_interval_sec: 60
 http_port: 8000
 git_timeout_sec: 60

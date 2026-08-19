@@ -18,11 +18,19 @@ mod settings_reader;
 async fn main() {
     let settings = Arc::new(settings_reader::read_settings().await);
 
+    // The mount point is worth saying out loud: a `path` typo is otherwise only visible as every
+    // request answering 404.
+    let mount_point = match settings.get_path_prefix() {
+        Some(prefix) => format!("{}/", prefix),
+        None => "/".to_string(),
+    };
+
     println!(
-        "Serving [{}] branch [{}] from [{}], pulling every {} sec",
+        "Serving [{}] branch [{}] from [{}] at [{}], pulling every {} sec",
         settings.repo_url,
         settings.get_branch(),
         settings.get_local_folder(),
+        mount_point,
         settings.get_pull_interval().as_secs()
     );
 

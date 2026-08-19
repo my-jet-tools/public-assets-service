@@ -25,6 +25,13 @@ pub struct SettingsModel {
     /// Omitted means `main` - the branch a repository created on GitHub has.
     branch: Option<String>,
 
+    /// Url prefix the repository is served under: `public-assets` puts `flags/ABW.svg` of the
+    /// repository at `/public-assets/flags/ABW.svg`. Meant for routing everything of this service
+    /// to one path in a reverse proxy.
+    ///
+    /// Omitted (or `/`) serves the repository from the root.
+    path: Option<String>,
+
     /// Where the repository is checked out. Nothing but the checkout may live there - the sync
     /// wipes everything which is not in the repository.
     local_folder: String,
@@ -67,6 +74,23 @@ impl SettingsModel {
             Some(branch) => branch.as_str(),
             None => DEFAULT_BRANCH,
         }
+    }
+
+    /// `path` normalized to the shape the middleware compares against: a leading slash, no
+    /// trailing one, and lower cased because the lookup keys are.
+    ///
+    /// `None` means the root of the service, which is what an omitted `path`, an empty one and a
+    /// bare `/` all mean.
+    pub fn get_path_prefix(&self) -> Option<String> {
+        let path = self.path.as_ref()?;
+
+        let path = path.trim().trim_matches('/');
+
+        if path.is_empty() {
+            return None;
+        }
+
+        Some(format!("/{}", path.to_lowercase()))
     }
 
     pub fn get_pull_interval(&self) -> Duration {

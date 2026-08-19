@@ -10,6 +10,13 @@ local_folder: ~/public-assets-repo
 # --- everything below is optional, the defaults are shown ---
 
 branch: main
+
+# Url prefix the repository is served under. "public-assets" puts flags/ABW.svg of the repository
+# at /public-assets/flags/ABW.svg, so one path in a reverse proxy can be routed to this service.
+# Omitted, empty or "/" serves the repository from the root of the service. Nested prefixes work
+# too ("cdn/public-assets"). NOTE: /api/... and /swagger stay at the root either way.
+# path: public-assets
+
 pull_interval_sec: 60
 http_port: 8000
 git_timeout_sec: 60
